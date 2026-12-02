@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="side_panel_width">80dp</dimen>
+    <dimen name="banner_width">60dp</dimen>
+    <dimen name="banner_height">300dp</dimen>
+    <dimen name="banner_margin">4dp</dimen>
+    <dimen name="control_button_height_land">34dp</dimen>
+    <dimen name="banner_secondary_width">300dp</dimen>
+    <dimen name="banner_secondary_height">60dp</dimen>
+</resources>

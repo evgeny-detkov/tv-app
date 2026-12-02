@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.venv/
+server/docker-compose.override.yml
+venv/
+.idea/
+local.properties
+client/.gradle/
+client/app/build/
+client/build/
+.vscode/
+*.log
+loadtest/logs/
+.DS_Store
+server/.state/
+server/catalog/*
+!server/catalog/.gitkeep
+/client/app/debug
+/client/app/qa
+
+# Local credentials and signing keys
+server/.env
+*.keystore
+*.jks

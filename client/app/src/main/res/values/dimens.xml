@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="banner_width">300dp</dimen>
+    <dimen name="banner_height">60dp</dimen>
+    <dimen name="banner_margin">8dp</dimen>
+    <dimen name="banner_secondary_width">300dp</dimen>
+    <dimen name="banner_secondary_height">60dp</dimen>
+    <dimen name="button_height">56dp</dimen>
+    <dimen name="button_padding">16dp</dimen>
+    <dimen name="button_padding_vertical">10dp</dimen>
+    <dimen name="button_icon_padding">8dp</dimen>
+    <dimen name="icon_size">24dp</dimen>
+    <dimen name="text_size_button">16sp</dimen>
+    <dimen name="corner_radius">12dp</dimen>
+    <dimen name="margin_horizontal">16dp</dimen>
+    <dimen name="margin_vertical">8dp</dimen>
+    <dimen name="button_width_land">280dp</dimen>
+    <dimen name="logo_size">128dp</dimen>
+    <dimen name="fullscreen_button_size">40dp</dimen>
+    <dimen name="fullscreen_button_margin">12dp</dimen>
+    <dimen name="side_panel_width">320dp</dimen>
+    <dimen name="control_button_height">44dp</dimen>
+    <dimen name="control_button_height_land">32dp</dimen>
+    <dimen name="start_buttons_margin_h">0dp</dimen>
+    <dimen name="dialog_padding_h">16dp</dimen>
+    <dimen name="program_btn_width">180dp</dimen>
+</resources>

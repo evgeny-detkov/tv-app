@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="neon_magenta">#EC52A5</color>
+    <color name="neon_magenta_glow">#40EC52A5</color>
+    <color name="crimson_dark">#8B1726</color>
+    <color name="crimson_vivid">#E11D48</color>
+    <color name="crimson_vivid_pressed">#BE123C</color>
+    <color name="crimson_border">#F43F5E</color>
+
+    <color name="bg_cosmic_top">#1C0B28</color>
+    <color name="bg_cosmic_mid">#11071B</color>
+    <color name="bg_cosmic_dark">#08040C</color>
+    <color name="bg_surface_card">#F0140A1F</color>
+    <color name="bg_surface_card_stroke">#5E1F54</color>
+
+    <color name="btn_outline_fill">#59190B28</color>
+    <color name="btn_outline_pressed">#80E11D48</color>
+
+    <color name="yellow_400">#FACC15</color>
+    <color name="yellow_500">#EAB308</color>
+    <color name="orange_500">#F97316</color>
+
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="gray_800">#1F2937</color>
+    <color name="gray_900">#111827</color>
+
+    <color name="black_50">#80000000</color>
+
+    <color name="text_primary_dark">#000000</color>
+    <color name="text_primary_light">#FFFFFF</color>
+    <color name="text_secondary">#F472B6</color>
+    <color name="text_dim">#A1A1AA</color>
+    <color name="status_green">#22C55E</color>
+    <color name="status_red">#EF4444</color>
+    <color name="control_btn_bg">#99111827</color>
+    <color name="control_btn_bg_focused">#E11D48</color>
+    <color name="control_hint_bg">#CC1F2937</color>
+</resources>

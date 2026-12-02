@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV App</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0611;
+      --panel: #180d22;
+      --panel-2: #291431;
+      --line: #512447;
+      --text: #fff3f5;
+      --muted: #bda6b8;
+      --accent: #f472b6;
+      --accent-ink: #220a1a;
+      --danger: #ff9b9b;
+      --ok: #9be7b5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 15px/1.4 "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { border-radius: 999px; padding: 3px 10px; background: var(--panel-2); color: var(--muted); font-size: 13px; }
+    .chip strong { color: var(--text); font-weight: 650; }
+    #message { margin-left: auto; color: var(--muted); min-height: 1.2em; }
+    #message.bad { color: var(--danger); }
+    #message.warn { color: var(--accent); }
+    nav { display: flex; gap: 6px; padding: 10px 18px 0; }
+    nav button { background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; font-weight: 650; cursor: pointer; }
+    nav button.active { color: var(--text); border-bottom-color: var(--accent); }
+    .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+    main { min-height: 0; padding: 14px 18px 18px; }
+    aside.load { border-left: 1px solid var(--line); background: var(--panel); padding: 16px; overflow: auto; }
+    aside.load h2 { margin: 0 0 14px; font-size: 16px; }
+    .meter { margin: 0 0 14px; }
+    .meter span { display: block; color: var(--muted); font-size: 12px; }
+    .meter strong { display: block; font-size: 18px; font-weight: 700; }
+    .meter em { display: block; color: var(--muted); font-style: normal; font-size: 13px; }
+    .tab { display: none; height: 100%; }
+    .tab.active { display: block; }
+    #tab-brand.active { display: flex; flex-direction: column; gap: 10px; }
+    #tab-brand .brand-grid { flex: 1; min-height: 0; }
+    .split { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1fr); gap: 14px; height: 100%; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-height: 0; display: flex; flex-direction: column; }
+    .panel header, .toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .panel h2 { margin: 0; font-size: 16px; flex: 1; }
+    .scroll { overflow: auto; padding: 8px 10px 14px; min-height: 0; }
+    button.action, button.quiet { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+    button.action { background: var(--accent); color: var(--accent-ink); }
+    button.quiet { background: var(--panel-2); color: var(--text); }
+    input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #100918; color: var(--text); padding: 8px 10px; }
+    input.search { max-width: 220px; }
+    .tree-item, .play-item, .order-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+    .tree-item { cursor: grab; }
+    .tree-item:hover, .play-item:hover, .order-item:hover, .tree-item.selected { background: var(--panel-2); }
+    .tree-item.missing { opacity: 0.45; cursor: not-allowed; }
+    .season { margin-left: 16px; }
+    .episode { margin-left: 32px; }
+    .meta { color: var(--muted); font-size: 12px; margin-left: auto; white-space: nowrap; }
+    .episode-name { color: var(--accent); }
+    .import-row { display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+    .import-row select { min-width: 0; }
+    .caret { width: 16px; color: var(--muted); border: 0; background: transparent; cursor: pointer; padding: 0; }
+    .play-item { border: 1px solid transparent; }
+    .play-item.over, .drop-pad.over { border-color: var(--accent); }
+    .drop-pad { margin: 8px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; padding: 28px 12px; }
+    .inspector { border-top: 1px solid var(--line); padding: 10px 14px; display: grid; grid-template-columns: 1fr 140px; gap: 8px; }
+    .inspector p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+    .stack { display: grid; gap: 14px; height: 100%; align-content: start; overflow: auto; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .card h2 { margin: 0 0 8px; font-size: 16px; }
+    .preview { max-width: 1000px; }
+    .preview video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .preview-body { padding: 14px; }
+    .preview-status { margin: 10px 0 0; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .plan-day { margin: 14px 0 6px; color: var(--accent); font-weight: 700; }
+    .brand-grid { display: grid; grid-template-columns: 240px 1fr 1fr 1fr; gap: 14px; height: 100%; }
+    .file-chip { display: block; width: 100%; text-align: left; margin: 4px 0; }
+    ul.plain { list-style: none; margin: 0; padding: 0; }
+    @media (max-width: 980px) {
+      .split, .brand-grid, .workspace { grid-template-columns: 1fr; height: auto; }
+      aside.load { border-left: 0; border-top: 1px solid var(--line); }
+      body { height: auto; }
+      main { overflow: auto; }
+    }
+    body { background: radial-gradient(ellipse at 10% 0%, #38112e 0, transparent 38%), var(--bg); }
+    body > header { min-height: 86px; background: linear-gradient(110deg, #260d27, #140b1d 65%); border-bottom-color: #70234f; }
+    .brand { display: flex; align-items: center; flex: 0 0 auto; gap: 12px; }
+    .brand img { display: block; width: 176px; height: 62px; object-fit: contain; }
+    .brand-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    .chip { border: 1px solid #512447; }
+    nav { overflow-x: auto; background: #130a1b; }
+    nav button { white-space: nowrap; }
+    nav button.active { color: #fff; }
+    .panel, .card { box-shadow: 0 12px 35px #0003; }
+    .panel .toolbar, .panel header { background: linear-gradient(90deg, #28122d, #1a0d24); }
+    button.action { background: linear-gradient(135deg, #f15cae, #e53b70); color: #210817; }
+    button.action:hover { filter: brightness(1.12); }
+    button.quiet { border: 1px solid #663052; }
+    button.quiet:hover { background: #3b1b3a; }
+    :focus-visible { outline: 2px solid #f472b6; outline-offset: 2px; }
+    aside.load { background: linear-gradient(180deg, #1b0c23, #100918); }
+    .meter { padding-bottom: 12px; border-bottom: 1px solid #3e1b39; }
+    .meter strong { color: #fff0f5; }
+    @media (max-width: 700px) {
+      body > header { flex-wrap: wrap; gap: 8px 14px; }
+      .brand img { width: 145px; height: 52px; }
+      #message { width: 100%; margin-left: 0; }
+      .toolbar, .import-row { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/admin/channel-logo.png" alt="Канал"><span class="brand-label">Пульт<br>эфира</span></div>
+    <div class="chips" id="chips"></div>
+    <div id="message"></div>
+  </header>
+  <nav>
+    <button type="button" data-tab="live">Эфир</button>
+    <button type="button" data-tab="playlist" class="active">Плейлист</button>
+    <button type="button" data-tab="plan">План</button>
+    <button type="button" data-tab="reruns">Повторы</button>
+    <button type="button" data-tab="brand">Оформление</button>
+    <button type="button" data-tab="auto">Автомат</button>
+    <button type="button" data-tab="generator">Генератор</button>
+  </nav>
+  <div class="workspace">
+  <main>
+    <section class="tab" id="tab-live">
+      <div class="panel preview">
+        <div class="toolbar"><h2>Предпросмотр эфира</h2><button id="preview-retry" class="quiet" type="button">Обновить</button></div>
+        <div class="preview-body">
+          <video id="preview-video" controls muted playsinline></video>
+          <p id="preview-status" class="preview-status" role="status">Откройте вкладку, чтобы посмотреть эфир.</p>
+        </div>
+      </div>
+    </section>
+    <section class="tab active" id="tab-playlist">
+      <div class="split">
+        <div class="panel">
+          <div class="toolbar">
+            <h2>Каталог</h2>
+            <input id="filter" class="search" type="search" placeholder="Найти">
+            <button id="refresh-tree" class="quiet" type="button">Обновить с диска</button>
+          </div>
+          <div class="import-row">
+            <select id="import-title" aria-label="Сериал для импорта"><option value="">Выберите сериал</option></select>
+            <button id="import-names" class="quiet" type="button">Импорт названий Excel</button>
+            <input id="import-file" type="file" accept=".xlsx,.xls" hidden>
+          </div>
+          <div id="tree" class="scroll"></div>
+          <form id="inspector" class="inspector" hidden>
+            <p id="inspector-caption"></p>
+            <input id="inspector-name" type="text" placeholder="Подпись в эфире">
+            <input id="inspector-duration" type="text" inputmode="decimal" placeholder="Секунды" hidden>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <h2>Плейлист</h2>
+            <span id="playlist-meta" class="muted"></span>
+            <button id="edit-live" class="quiet" type="button">Редактировать эфир</button>
+            <button id="cancel-edit-live" class="quiet" type="button" hidden>Отменить правку</button>
+            <button id="publish-playlist" class="action" type="button">Выпустить в эфир</button>
+          </div>
+          <div id="playlist" class="scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-plan">
+      <div class="panel" style="height:100%">
+        <div class="toolbar"><h2>Ближайшие 14 суток</h2></div>
+        <div id="plan" class="scroll"></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-reruns">
+      <div class="stack">
+        <div class="card">
+          <h2>Сутки повтора</h2>
+          <p class="muted">Каждую ночь с 01:00 до 06:00 повтор идёт сам. Здесь отмечаются календарные сутки, которые целиком состоят из повторов.</p>
+          <div class="toolbar" style="padding-left:0">
+            <input id="rerun-date" type="date" style="max-width:220px">
+            <button id="add-rerun" class="action" type="button">Добавить день</button>
+          </div>
+          <ul id="rerun-days" class="plain"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-brand">
+      <div class="brand-grid">
+        <div class="panel">
+          <div class="toolbar"><h2>Файлы</h2></div>
+          <div id="branding-files" class="scroll"></div>
+        </div>
+        <div class="panel" data-boundary="same_title"><div class="toolbar"><h2>Внутри тайтла</h2></div><div class="scroll transition-list"></div></div>
+        <div class="panel" data-boundary="between_titles"><div class="toolbar"><h2>Между тайтлами</h2></div><div class="scroll transition-list"></div></div>
+        <div class="panel" data-boundary="rerun_edge"><div class="toolbar"><h2>Край повтора</h2></div><div class="scroll transition-list"></div></div>
+      </div>
+      <div class="toolbar">
+        <span class="muted">Перетащите файл в колонку. Для каждой вставки выберите джингл или заставку.</span>
+        <button id="save-transitions" class="action" type="button">Сохранить переходы</button>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-generator">
+      <div class="split">
+        <div class="panel">
+          <div class="toolbar"><h2>Генератор плана</h2></div>
+          <div class="scroll" style="padding: 14px">
+            <div class="toolbar" style="padding-left:0">
+              <button id="generator-export-catalog" type="button" class="quiet">Экспорт каталога JSON</button>
+              <button id="generator-import-plan" type="button" class="quiet">Импорт схемы JSON</button>
+              <input id="generator-import-file" type="file" accept=".json,application/json" hidden>
+            </div>
+            <p class="muted">Передайте экспорт из чата ИИ и импортируйте его JSON-ответ. Время, повторы и оформление рассчитываются здесь.</p>
+            <p class="muted">Предпросмотр не меняет эфир. Укажите время по Москве и выберите тайтлы: они чередуются в порядке каталога.</p>
+            <label>Начало <input id="generator-start" type="datetime-local" step="any"></label>
+            <button id="generator-current-start" type="button" class="quiet">Ближайшее начало</button>
+            <label>Период, суток <input id="generator-days" type="number" min="1" max="14" value="1"></label>
+            <label>Точное окончание (необязательно) <input id="generator-end" type="datetime-local" step="any"></label>
+            <label>Серий подряд <select id="generator-block"><option>2</option><option>3</option><option>4</option></select></label>
+            <p class="muted">Чтобы посвятить период одному тайтлу, выберите только его.</p>
+            <div id="generator-titles"></div>
+            <h3>Правила по дням и времени</h3>
+            <p class="muted">В указанное время начинается только выбранный тайтл. Интервал целого дня: 00:00–24:00. В остальное время действует общий порядок.</p>
+            <div id="generator-rules"></div>
+            <button id="generator-add-rule" type="button" class="quiet">Добавить правило</button>
+            <div class="toolbar" style="padding-left:0">
+              <input id="generator-template-name" type="text" maxlength="200" placeholder="Название шаблона">
+              <button id="generator-save-template" type="button" class="quiet">Сохранить шаблон</button>
+            </div>
+            <div class="toolbar" style="padding-left:0">
+              <select id="generator-templates" aria-label="Сохранённые шаблоны"><option value="">Выберите шаблон</option></select>
+              <button id="generator-load-template" type="button" class="quiet">Применить</button>
+              <button id="generator-delete-template" type="button" class="quiet">Удалить</button>
+            </div>
+            <button id="generator-preview" class="action" type="button">Рассчитать предпросмотр</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><h2>Предпросмотр</h2></div>
+          <div id="generator-result" class="scroll" style="padding: 14px"><p class="muted">Выберите настройки и рассчитайте план.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-auto">
+      <div class="split">
+        <div class="panel">
+          <div class="toolbar">
+            <h2>Порядок тайтлов</h2>
+            <button id="publish-auto" class="action" type="button">Выпустить на 14 суток</button>
+          </div>
+          <p class="muted" style="padding:0 14px">Автомат берёт по одной следующей серии текущего сезона каждого тайтла и идёт по кругу. Перетащите тайтлы, чтобы задать этот круг.</p>
+          <div id="title-order" class="scroll"></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><h2>Черновик</h2></div>
+          <div class="scroll">
+            <select id="horizon">
+              <option value="day">Сутки</option>
+              <option value="week">Неделя</option>
+              <option value="month">Месяц</option>
+              <option value="quarter">Квартал</option>
+            </select>
+            <div class="toolbar" style="padding-left:0">
+              <button id="ask-ai" class="action" type="button">Запросить</button>
+              <button id="publish-ai" class="quiet" type="button">Выпустить черновик</button>
+            </div>
+            <p id="draft"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <aside class="load">
+    <h2>Нагрузка</h2>
+    <div class="meter"><span>Процессор</span><strong id="load-cpu">—</strong></div>
+    <div class="meter"><span>Память</span><strong id="load-ram">—</strong><em id="load-ram-detail"></em></div>
+    <div class="meter"><span>Нагрузка на сеть</span><strong id="load-net">—</strong></div>
+    <div class="meter"><span>Скорость</span><strong id="load-speed">—</strong><em>приём / отдача</em></div>
+    <div class="meter"><span>Трафик</span><strong id="load-traffic">—</strong><em>приём / отдача с запуска сервера</em></div>
+    <div class="meter"><span>Эфир</span><strong id="load-live">—</strong><em id="load-live-detail">отдано зрителям</em></div>
+  </aside>
+  </div>
+  <script src="/admin/hls.min.js"></script>
+  <script>
+    const message = document.getElementById("message");
+    let titles = [];
+    let playlist = [];
+    let futureRevision = null;
+    let rerunDates = [];
+    let transitions = { same_title: [], between_titles: [], rerun_edge: [] };
+    let brandingFiles = [];
+    let episodeIndex = new Map();
+    let dragPayload = null;
+    let selected = null;
+    let generatorTemplates = [];
+    let generatorSequence = null;
+    let generatorPreviewVersion = 0;
+    let generatorPublishPayload = null;
+    let generatorExactStart = null;
+    let generatorExactEnd = null;
+    const collapsed = new Set();
+    const previewVideo = document.getElementById("preview-video");
+    const previewStatus = document.getElementById("preview-status");
+    let previewHls = null;
+
+    function stopPreview() {
+      if (previewHls) { previewHls.destroy(); previewHls = null; }
+      previewVideo.pause();
+      previewVideo.removeAttribute("src");
+      previewVideo.load();
+    }
+
+    function startPreview() {
+      stopPreview();
+      const url = "/live/index.m3u8";
+      previewStatus.textContent = "Подключение к эфиру…";
+      if (window.Hls && Hls.isSupported()) {
+        const hls = new Hls();
+        previewHls = hls;
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          previewStatus.textContent = "Не удалось воспроизвести эфир. Проверьте его состояние и нажмите «Обновить».";
+          hls.destroy();
+          if (previewHls === hls) previewHls = null;
+        });
+        hls.loadSource(url);
+        hls.attachMedia(previewVideo);
+      } else if (previewVideo.canPlayType("application/vnd.apple.mpegurl")) {
+        previewVideo.src = url;
+      } else {
+        previewStatus.textContent = "Этот браузер не поддерживает воспроизведение эфира.";
+        return;
+      }
+      previewVideo.play().catch(() => { previewStatus.textContent = "Нажмите кнопку воспроизведения на плеере."; });
+    }
+
+    previewVideo.addEventListener("playing", () => { previewStatus.textContent = "Прямой эфир. Звук можно включить в плеере."; });
+    previewVideo.addEventListener("error", () => { previewStatus.textContent = "Не удалось воспроизвести эфир. Проверьте его состояние и нажмите «Обновить»."; });
+    document.getElementById("preview-retry").addEventListener("click", startPreview);
+
+    function note(text, tone) {
+      if (tone === true) tone = "bad";
+      message.textContent = text || "";
+      message.className = tone === "bad" ? "bad" : tone === "warn" ? "warn" : "";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function formatDuration(seconds) {
+      const total = Math.round(Number(seconds));
+      if (!Number.isFinite(total) || total < 0) return "";
+      return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+    }
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "Запрос не выполнен");
+      return body;
+    }
+
+    function indexCatalog() {
+      episodeIndex = new Map();
+      for (const title of titles) {
+        for (const season of title.seasons) {
+          for (const episode of season.episodes) {
+            episodeIndex.set(episode.id, {
+              id: episode.id,
+              title_id: title.id,
+              title: title.name,
+              season: season.name,
+              number: episode.number,
+              label: episode.label,
+              file: episode.file,
+              duration_sec: episode.duration_sec,
+              present: episode.present
+            });
+          }
+        }
+      }
+    }
+
+    function episodesOf(kind, id) {
+      const rows = [];
+      for (const title of titles) {
+        if (kind === "title" && title.id !== id) continue;
+        for (const season of title.seasons) {
+          if (kind === "season" && season.id !== id) continue;
+          for (const episode of season.episodes) {
+            if (kind === "episode" && episode.id !== id) continue;
+            if (episode.present) rows.push(episodeIndex.get(episode.id));
+          }
+        }
+      }
+      return rows.filter(Boolean);
+    }
+
+    function visibleTitle(title) {
+      const query = document.getElementById("filter").value.trim().toLowerCase();
+      if (!query) return true;
+      if (title.name.toLowerCase().includes(query)) return true;
+      return title.seasons.some((season) => season.name.toLowerCase().includes(query) || season.episodes.some((episode) =>
+        String(episode.number).includes(query) || (episode.label || episode.file).toLowerCase().includes(query)
+      ));
+    }
+
+    function renderTree() {
+      const root = document.getElementById("tree");
+      const html = titles.filter(visibleTitle).map((title) => {
+        const shut = collapsed.has("t" + title.id);
+        const seasons = shut ? "" : title.seasons.map((season) => {
+          const seasonShut = collapsed.has("s" + season.id);
+          const episodes = seasonShut ? "" : season.episodes.map((episode) => `
+            <div class="tree-item episode${episode.present ? "" : " missing"}" draggable="${episode.present ? "true" : "false"}" data-kind="episode" data-id="${episode.id}">
+              <span>${episode.number}. ${escapeHtml(episode.file)}${episode.label ? ` <span class="episode-name">— ${escapeHtml(episode.label)}</span>` : ""}</span>
+              <span class="meta">${episode.present ? formatDuration(episode.duration_sec) : "нет файла"}</span>
+            </div>`).join("");
+          return `
+            <div class="tree-item season" draggable="true" data-kind="season" data-id="${season.id}">
+              <button class="caret" type="button" data-toggle="s${season.id}">${seasonShut ? "▸" : "▾"}</button>
+              <span>${escapeHtml(season.name)}</span>
+              <span class="meta">${season.episodes.length}</span>
+            </div>${episodes}`;
+        }).join("");
+        return `
+          <div class="tree-item" draggable="true" data-kind="title" data-id="${title.id}">
+            <button class="caret" type="button" data-toggle="t${title.id}">${shut ? "▸" : "▾"}</button>
+            <span>${escapeHtml(title.name)}</span>
+            <span class="meta">${title.seasons.length} сез.</span>
+          </div>${seasons}`;
+      }).join("");
+      root.innerHTML = html || "<p class='muted'>Каталог пуст. Обновите дерево с диска.</p>";
+    }
+
+    function playlistSeconds() {
+      return playlist.reduce((sum, item) => sum + (Number(item.duration_sec) || 0), 0);
+    }
+
+    function renderPlaylist() {
+      const root = document.getElementById("playlist");
+      document.getElementById("playlist-meta").textContent = playlist.length
+        ? playlist.length + " сер. · " + formatDuration(playlistSeconds())
+        : "";
+      if (!playlist.length) {
+        root.innerHTML = "<div class='drop-pad' data-drop='end'>Перетащите сюда тайтл, сезон или серию</div>";
+        return;
+      }
+      root.innerHTML = playlist.map((item, index) => `
+        <div class="play-item" draggable="true" data-playlist="${index}">
+          <span>${index + 1}. ${escapeHtml(item.title)} · ${escapeHtml(item.season)} · ${item.number}. ${escapeHtml(item.label || item.file || "")}</span>
+          <span class="meta">${formatDuration(item.duration_sec)}</span>
+          <button class="quiet" type="button" data-remove="${index}">убрать</button>
+        </div>`).join("") + "<div class='drop-pad' data-drop='end'>Добавить в конец</div>";
+    }
+
+    function renderChips(status) {
+      const air = status.playout || "idle";
+      document.getElementById("chips").innerHTML = [
+        ["Эфир", ({ idle: "не запущен", standby: "ожидание плана", playing: "идёт", error: "ошибка" })[air] || air],
+        ["MySQL", status.mysql],
+        ["Redis", status.redis],
+        ["Каталог", status.catalog_mounted ? "подключён" : "нет"]
+      ].map(([name, value]) => `<span class="chip">${name} <strong>${escapeHtml(value)}</strong></span>`).join("");
+    }
+
+    function renderOrder() {
+      document.getElementById("title-order").innerHTML = titles.map((title) =>
+        `<div class="order-item" draggable="true" data-title-order="${title.id}">${escapeHtml(title.name)}</div>`
+      ).join("") || "<p class='muted'>Сначала обновите каталог.</p>";
+    }
+
+    function renderPlan(plan) {
+      const groups = new Map();
+      for (const item of plan.items || []) {
+        const day = new Date(item.starts_at).toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "long" });
+        if (!groups.has(day)) groups.set(day, []);
+        groups.get(day).push(item);
+      }
+      const html = [];
+      for (const [day, items] of groups) {
+        html.push(`<div class="plan-day">${escapeHtml(day)}</div>`);
+        for (const item of items) {
+          const clock = new Date(item.starts_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+          html.push(`<div class="play-item"><span>${clock} · ${escapeHtml(item.title)} · ${escapeHtml(item.season)} · ${escapeHtml(item.label)}</span></div>`);
+        }
+      }
+      document.getElementById("plan").innerHTML = html.join("") || "<p class='muted'>План пуст. Выпустите плейлист или автомат.</p>";
+    }
+
+    function renderReruns() {
+      document.getElementById("rerun-days").innerHTML = rerunDates.map((day) =>
+        `<li class="play-item"><span>${day}</span><button class="quiet" type="button" data-rerun="${day}">убрать</button></li>`
+      ).join("") || "<li class='muted'>Нет отмеченных суток</li>";
+    }
+
+    function renderBranding() {
+      document.getElementById("branding-files").innerHTML = brandingFiles.map((file) =>
+        `<button class="quiet file-chip" type="button" draggable="true" data-file="${escapeHtml(file)}">${escapeHtml(file)}</button>`
+      ).join("") || "<p class='muted'>В папке оформления файлов нет.</p>";
+      for (const boundary of ["same_title", "between_titles", "rerun_edge"]) {
+        const list = document.querySelector(`[data-boundary="${boundary}"] .transition-list`);
+        const items = transitions[boundary] || [];
+        list.innerHTML = items.map((item, index) => `
+          <div class="play-item">
+            <select data-kind="${boundary}:${index}">
+              <option value="jingle" ${item.kind === "jingle" ? "selected" : ""}>джингл</option>
+              <option value="ident" ${item.kind === "ident" ? "selected" : ""}>заставка</option>
+            </select>
+            <span>${escapeHtml(item.file_name)}</span>
+            <button class="quiet" type="button" data-clip-remove="${boundary}:${index}">убрать</button>
+          </div>`).join("") || "<div class='drop-pad'>Перетащите файл</div>";
+      }
+    }
+
+    function showInspector(kind, id) {
+      selected = { kind, id };
+      const form = document.getElementById("inspector");
+      const duration = document.getElementById("inspector-duration");
+      form.hidden = false;
+      if (kind === "episode") {
+        const episode = episodeIndex.get(id);
+        document.getElementById("inspector-caption").textContent = episode ? `${episode.title} · ${episode.season} · ${episode.file}` : "Серия";
+        document.getElementById("inspector-name").value = episode?.label || "";
+        duration.hidden = false;
+        duration.value = episode?.duration_sec ?? "";
+      } else if (kind === "season") {
+        const season = titles.flatMap((title) => title.seasons).find((item) => item.id === id);
+        document.getElementById("inspector-caption").textContent = "Подпись сезона";
+        document.getElementById("inspector-name").value = season?.name || "";
+        duration.hidden = true;
+      } else {
+        const title = titles.find((item) => item.id === id);
+        document.getElementById("inspector-caption").textContent = "Подпись тайтла";
+        document.getElementById("inspector-name").value = title?.name || "";
+        duration.hidden = true;
+      }
+    }
+
+    function applyPlaylistDrop(index) {
+      if (!dragPayload) return;
+      if (dragPayload.source === "playlist") {
+        const [item] = playlist.splice(dragPayload.index, 1);
+        const target = dragPayload.index < index ? index - 1 : index;
+        playlist.splice(Math.max(0, target), 0, item);
+      } else if (dragPayload.source === "tree") {
+        playlist.splice(index, 0, ...dragPayload.episodes.map((item) => ({ ...item })));
+      }
+      dragPayload = null;
+      renderPlaylist();
+    }
+
+    document.getElementById("tree").addEventListener("click", (event) => {
+      const toggle = event.target.dataset.toggle;
+      if (toggle) {
+        if (collapsed.has(toggle)) collapsed.delete(toggle);
+        else collapsed.add(toggle);
+        renderTree();
+        return;
+      }
+      const row = event.target.closest("[data-kind]");
+      if (!row) return;
+      showInspector(row.dataset.kind, Number(row.dataset.id));
+    });
+
+    document.getElementById("tree").addEventListener("dragstart", (event) => {
+      const row = event.target.closest("[data-kind]");
+      if (!row || row.classList.contains("missing")) return;
+      const episodes = episodesOf(row.dataset.kind, Number(row.dataset.id));
+      if (!episodes.length) {
+        event.preventDefault();
+        return;
+      }
+      dragPayload = { source: "tree", episodes };
+      event.dataTransfer.effectAllowed = "copy";
+      event.dataTransfer.setData("text/plain", "catalog");
+    });
+
+    document.getElementById("playlist").addEventListener("dragstart", (event) => {
+      const row = event.target.closest("[data-playlist]");
+      if (!row) return;
+      dragPayload = { source: "playlist", index: Number(row.dataset.playlist) };
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", "playlist");
+    });
+
+    document.getElementById("playlist").addEventListener("dragover", (event) => {
+      if (!dragPayload || dragPayload.source === "file") return;
+      event.preventDefault();
+      const row = event.target.closest("[data-playlist], [data-drop]");
+      document.querySelectorAll(".over").forEach((node) => node.classList.remove("over"));
+      if (row) row.classList.add("over");
+    });
+
+    document.getElementById("playlist").addEventListener("drop", (event) => {
+      event.preventDefault();
+      document.querySelectorAll(".over").forEach((node) => node.classList.remove("over"));
+      const row = event.target.closest("[data-playlist]");
+      applyPlaylistDrop(row ? Number(row.dataset.playlist) : playlist.length);
+    });
+
+    document.getElementById("playlist").addEventListener("click", (event) => {
+      if (event.target.dataset.remove === undefined) return;
+      playlist.splice(Number(event.target.dataset.remove), 1);
+      renderPlaylist();
+    });
+
+    document.getElementById("inspector").addEventListener("change", async (event) => {
+      if (!selected) return;
+      try {
+        if (selected.kind === "episode" && event.target.id === "inspector-duration") {
+          const raw = event.target.value.trim();
+          if (raw !== "" && !Number.isFinite(Number(raw))) {
+            note("Длительность указывается в секундах", true);
+            return;
+          }
+          await api(`/api/admin/episodes/${selected.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ duration_sec: raw === "" ? null : Number(raw) })
+          });
+        } else if (event.target.id === "inspector-name") {
+          const path = selected.kind === "title" ? "titles" : selected.kind === "season" ? "seasons" : "episodes";
+          await api(`/api/admin/${path}/${selected.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ display_name: event.target.value })
+          });
+        } else {
+          return;
+        }
+        note("Сохранено");
+        await load({ keepPlaylist: true });
+      } catch (error) {
+        note(error.message, true);
+      }
+    });
+
+    document.getElementById("filter").addEventListener("input", renderTree);
+
+    document.getElementById("title-order").addEventListener("dragstart", (event) => {
+      const row = event.target.closest("[data-title-order]");
+      if (!row) return;
+      dragPayload = { source: "order", id: Number(row.dataset.titleOrder) };
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", "order");
+    });
+    document.getElementById("title-order").addEventListener("dragover", (event) => {
+      if (!dragPayload || dragPayload.source !== "order") return;
+      event.preventDefault();
+    });
+    document.getElementById("title-order").addEventListener("drop", async (event) => {
+      const row = event.target.closest("[data-title-order]");
+      if (!dragPayload || dragPayload.source !== "order" || !row) return;
+      event.preventDefault();
+      const ids = titles.map((title) => title.id);
+      const from = ids.indexOf(dragPayload.id);
+      const to = ids.indexOf(Number(row.dataset.titleOrder));
+      if (from < 0 || to < 0 || from === to) return;
+      ids.splice(to, 0, ids.splice(from, 1)[0]);
+      dragPayload = null;
+      try {
+        await api("/api/admin/titles/order", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+        await load({ keepPlaylist: true });
+      } catch (error) {
+        note(error.message, true);
+      }
+    });
+
+    document.getElementById("branding-files").addEventListener("dragstart", (event) => {
+      const chip = event.target.closest("[data-file]");
+      if (!chip) return;
+      dragPayload = { source: "file", file: chip.dataset.file };
+      event.dataTransfer.effectAllowed = "copy";
+      event.dataTransfer.setData("text/plain", chip.dataset.file);
+    });
+    document.querySelectorAll("[data-boundary]").forEach((panel) => {
+      panel.addEventListener("dragover", (event) => {
+        if (!dragPayload || dragPayload.source !== "file") return;
+        event.preventDefault();
+      });
+      panel.addEventListener("drop", (event) => {
+        if (!dragPayload || dragPayload.source !== "file") return;
+        event.preventDefault();
+        transitions[panel.dataset.boundary].push({ kind: "jingle", file_name: dragPayload.file });
+        dragPayload = null;
+        renderBranding();
+      });
+    });
+    document.getElementById("tab-brand").addEventListener("change", (event) => {
+      const marker = event.target.dataset.kind;
+      if (!marker) return;
+      const [boundary, index] = marker.split(":");
+      transitions[boundary][Number(index)].kind = event.target.value;
+    });
+    document.getElementById("tab-brand").addEventListener("click", (event) => {
+      const marker = event.target.dataset.clipRemove;
+      if (!marker) return;
+      const [boundary, index] = marker.split(":");
+      transitions[boundary].splice(Number(index), 1);
+      renderBranding();
+    });
+
+    document.querySelector("nav").addEventListener("click", (event) => {
+      const tab = event.target.dataset.tab;
+      if (!tab) return;
+      if (tab === "live") startPreview();
+      else stopPreview();
+      if (tab === "generator") loadGeneratorTemplates().catch(error => note(error.message, true));
+      document.querySelectorAll("nav button").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
+      document.querySelectorAll(".tab").forEach((section) => section.classList.toggle("active", section.id === "tab-" + tab));
+    });
+
+    async function load(options = {}) {
+      const [status, savedQueue, days, storedTransitions, branding, plan] = await Promise.all([
+        api("/api/admin/status"),
+        api("/api/admin/queue"),
+        api("/api/admin/rerun-days"),
+        api("/api/admin/transitions"),
+        api("/api/admin/branding"),
+        api("/api/admin/plan?days=14")
+      ]);
+      titles = status.titles || [];
+      const generatorTitles = document.getElementById("generator-titles");
+      const checkedTitles = new Set(Array.from(generatorTitles.querySelectorAll("input:checked"), input => input.value));
+      generatorTitles.innerHTML = titles.map(title => `<label style="display:block"><input type="checkbox" value="${title.id}" ${checkedTitles.has(String(title.id)) ? "checked" : ""}> ${escapeHtml(title.name)}</label>`).join("");
+      const importTitle = document.getElementById("import-title");
+      const previousTitle = importTitle.value;
+      importTitle.innerHTML = '<option value="">Выберите сериал</option>' + titles.map((title) => `<option value="${title.id}">${escapeHtml(title.name)} (${escapeHtml(title.folder)})</option>`).join("");
+      importTitle.value = previousTitle;
+      indexCatalog();
+      renderChips(status);
+      renderTree();
+      renderOrder();
+      if (!options.keepPlaylist) {
+        playlist = savedQueue.episode_ids.map((id) => episodeIndex.get(id) || { id, title: "серия " + id, season: "", number: id, label: "", present: false });
+      } else {
+        playlist = playlist.map((item) => episodeIndex.get(item.id) || item);
+      }
+      renderPlaylist();
+      rerunDates = days.dates;
+      renderReruns();
+      transitions = {
+        same_title: storedTransitions.same_title || [],
+        between_titles: storedTransitions.between_titles || [],
+        rerun_edge: storedTransitions.rerun_edge || []
+      };
+      brandingFiles = branding.files || [];
+      renderBranding();
+      renderPlan(plan);
+    }
+
+    async function guarded(button, action) {
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try { await action(); } catch (error) {
+          if (button.id === "generator-preview") document.getElementById("generator-result").textContent = error.message;
+          note(error.message, true);
+        }
+        finally { button.disabled = false; }
+      });
+    }
+
+    async function loadGeneratorTemplates() {
+      const response = await api("/api/admin/generator/templates");
+      generatorTemplates = response.templates || [];
+      const select = document.getElementById("generator-templates");
+      const previous = select.value;
+      select.innerHTML = '<option value="">Выберите шаблон</option>' + generatorTemplates.map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("");
+      select.value = previous;
+    }
+
+    function generatorSettings() {
+      return { days: Number(document.getElementById("generator-days").value),
+        block_size: Number(document.getElementById("generator-block").value),
+        title_ids: Array.from(document.querySelectorAll("#generator-titles input:checked"), input => Number(input.value)),
+        rules: Array.from(document.querySelectorAll("#generator-rules [data-rule]"), row => ({
+          weekday: Number(row.querySelector("[data-field=weekday]").value),
+          start: row.querySelector("[data-field=start]").value, end: row.querySelector("[data-field=end]").value,
+          title_id: Number(row.querySelector("[data-field=title]").value) })) };
+    }
+
+    function setGeneratorTime(id, iso) {
+      const local = iso ? iso.replace(/\+03:00$/, "").replace(/(\.\d{3})\d+$/, "$1") : "";
+      const input = document.getElementById(id);
+      input.value = local;
+      return iso && input.value ? { iso, display: input.value } : null;
+    }
+    function generatorTime(id, exact) {
+      const local = document.getElementById(id).value;
+      if (!local) return null;
+      if (exact && local === exact.display) return exact.iso;
+      return local + (local.length === 16 ? ":00" : "") + "+03:00";
+    }
+
+    function appendGeneratorRule(rule = {}) {
+      const row = document.createElement("div");
+      row.dataset.rule = "";
+      row.className = "toolbar";
+      const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+      row.innerHTML = `<select data-field="weekday" aria-label="День недели">${weekdays.map((day, index) => `<option value="${index}">${day}</option>`).join("")}</select><input data-field="start" aria-label="Начало интервала" value="${escapeHtml(rule.start || "00:00")}" placeholder="00:00" style="max-width:90px"><input data-field="end" aria-label="Конец интервала" value="${escapeHtml(rule.end || "24:00")}" placeholder="24:00" style="max-width:90px"><select data-field="title" aria-label="Тайтл правила"><option value="">Выберите тайтл</option>${titles.map(title => `<option value="${title.id}">${escapeHtml(title.name)}</option>`).join("")}</select><button type="button" data-remove-rule aria-label="Удалить правило">×</button>`;
+      row.querySelector("[data-field=weekday]").value = String(rule.weekday ?? 0);
+      row.querySelector("[data-field=title]").value = String(rule.title_id ?? "");
+      document.getElementById("generator-rules").appendChild(row);
+    }
+    function invalidateGeneratorPreview(preserveSequence = false) {
+      if (preserveSequence !== true) generatorSequence = null;
+      generatorPublishPayload = null;
+      generatorPreviewVersion++;
+      document.getElementById("generator-result").textContent = "Настройки изменены. Рассчитайте план заново.";
+    }
+    document.getElementById("generator-add-rule").addEventListener("click", () => { appendGeneratorRule(); invalidateGeneratorPreview(); });
+    document.getElementById("generator-rules").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-rule]");
+      if (button) { button.closest("[data-rule]").remove(); invalidateGeneratorPreview(); }
+    });
+
+    guarded(document.getElementById("generator-save-template"), async () => {
+      await api("/api/admin/generator/templates", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: document.getElementById("generator-template-name").value, ...generatorSettings() }) });
+      await loadGeneratorTemplates();
+      note("Шаблон сохранён");
+    });
+    guarded(document.getElementById("generator-load-template"), async () => {
+      const chosen = generatorTemplates.find(item => String(item.id) === document.getElementById("generator-templates").value);
+      if (!chosen) throw new Error("Выберите шаблон");
+      document.getElementById("generator-days").value = chosen.settings.days;
+      document.getElementById("generator-block").value = chosen.settings.block_size;
+      const saved = new Set(chosen.settings.title_ids.map(String));
+      document.querySelectorAll("#generator-titles input").forEach(input => { input.checked = saved.has(input.value); });
+      document.getElementById("generator-rules").replaceChildren();
+      (chosen.settings.rules || []).forEach(appendGeneratorRule);
+      invalidateGeneratorPreview();
+      if (Array.from(saved).some(id => !document.querySelector(`#generator-titles input[value="${CSS.escape(id)}"]`))) {
+        note("Некоторые тайтлы шаблона отсутствуют в каталоге", "warn");
+      } else note("Шаблон применён");
+    });
+    guarded(document.getElementById("generator-delete-template"), async () => {
+      const id = document.getElementById("generator-templates").value;
+      if (!id) throw new Error("Выберите шаблон");
+      await api(`/api/admin/generator/templates/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadGeneratorTemplates();
+      note("Шаблон удалён");
+    });
+    document.getElementById("tab-generator").addEventListener("change", event => {
+      if (["generator-start", "generator-end", "generator-days", "generator-block"].includes(event.target.id) || event.target.closest("#generator-titles, #generator-rules")) {
+        if (event.target.id === "generator-start") generatorExactStart = null;
+        if (event.target.id === "generator-end") generatorExactEnd = null;
+        invalidateGeneratorPreview(["generator-start", "generator-end", "generator-days"].includes(event.target.id));
+      }
+    });
+    document.getElementById("generator-rules").addEventListener("input", invalidateGeneratorPreview);
+
+    async function renderGeneratorPreview(episodeIds = null, importedResult = null) {
+      const start = generatorTime("generator-start", generatorExactStart);
+      if (!start) throw new Error("Укажите начало плана по Москве");
+      const version = ++generatorPreviewVersion;
+      const end = generatorTime("generator-end", generatorExactEnd);
+      const payload = { start, end, ...generatorSettings(), episode_ids: episodeIds };
+      const result = importedResult || await api("/api/admin/generator/preview", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (version !== generatorPreviewVersion) return;
+      generatorPublishPayload = result.can_publish ? { ...payload, revision: result.revision, accept_incomplete: result.requires_ack } : null;
+      generatorSequence = episodeIds === null ? result.items.filter(item => item.kind === "episode").map(item => item.episode_id) : episodeIds;
+      const root = document.getElementById("generator-result");
+      const warnings = [...result.warnings, ...result.violations].map(value => `<p class="muted">${escapeHtml(value)}</p>`).join("");
+      const gaps = result.gaps.map(gap => `<p>Не заполнено: ${escapeHtml(gap.from.slice(0, 16).replace("T", " "))} — ${escapeHtml(gap.to.slice(0, 16).replace("T", " "))}</p>`).join("");
+      const diagnostics = result.diagnostics.map(item => `<p>${escapeHtml(item.from.slice(0, 16).replace("T", " "))} — ${escapeHtml(item.to.slice(0, 16).replace("T", " "))}: ${escapeHtml(item.reason)}</p>`).join("");
+      const rows = result.items.map(item => `<div class="tree-item"><span>${escapeHtml(item.starts_at.slice(0, 16).replace("T", " "))} — ${escapeHtml(item.title || item.branding_file || "Оформление")}${item.season ? ", " + escapeHtml(item.season) : ""}${item.episode ? ", серия " + escapeHtml(item.episode) : ""}${item.kind === "rerun" ? " (повтор)" : ""}</span></div>`).join("");
+      const edit = generatorSequence.map((id, index) => {
+        const item = episodeIndex.get(id);
+        return `<div class="tree-item"><span>${escapeHtml(item ? `${item.title}, ${item.season}, серия ${item.number}` : `Серия ${id}`)}</span><button type="button" data-generator-move="up" data-index="${index}" ${index === 0 ? "disabled" : ""} aria-label="Вверх">↑</button><button type="button" data-generator-move="down" data-index="${index}" ${index === generatorSequence.length - 1 ? "disabled" : ""} aria-label="Вниз">↓</button><button type="button" data-generator-move="remove" data-index="${index}" aria-label="Удалить">×</button></div>`;
+      }).join("");
+      const selectedTitles = new Set(generatorSettings().title_ids);
+      const chosen = new Set(generatorSequence);
+      const options = Array.from(episodeIndex.values()).filter(item => selectedTitles.has(item.title_id) && item.present && !chosen.has(item.id)).map(item => `<option value="${item.id}">${escapeHtml(item.title)}, ${escapeHtml(item.season)}, серия ${escapeHtml(item.number)}</option>`).join("");
+      const publish = result.can_publish ? (result.requires_ack ? `<p>${result.waiting_for_start ? "До начала плана канал будет показывать заставку ожидания. " : ""}В незаполненных интервалах будет показана заставка ожидания. Последний ролик может закончиться после выбранного периода.</p><button type="button" class="action" data-generator-publish>Выпустить с указанными условиями</button>` : '<button type="button" class="action" data-generator-publish>Выпустить в эфир</button>') : `<p class="muted">${escapeHtml(result.publish_reason)}</p>`;
+      root.innerHTML = warnings + gaps + diagnostics + publish + `<h3>Премьерные серии</h3><p class="muted">Изменение порядка пересчитывает план; повторы назначаются автоматически. Уже вышедшие серии добавить нельзя.</p>${edit || "<p>Нет премьерных серий.</p>"}<div class="toolbar"><select id="generator-add-episode"><option value="">Выберите серию</option>${options}</select><button type="button" data-generator-move="add">Добавить</button></div><h3>План по времени</h3>` + (rows || "<p>Нет доступных серий.</p>");
+    }
+    guarded(document.getElementById("generator-current-start"), async () => {
+      const previousSequence = generatorSequence;
+      const result = await api("/api/admin/generator/current-start");
+      generatorExactStart = setGeneratorTime("generator-start", result.start);
+      generatorPublishPayload = null;
+      generatorPreviewVersion++;
+      document.getElementById("generator-result").textContent = result.waiting ? "Текущего ролика нет. До начала плана будет заставка ожидания; рассчитайте план." : "Начало обновлено. Рассчитайте план заново.";
+      if (previousSequence) await renderGeneratorPreview(previousSequence);
+    });
+    guarded(document.getElementById("generator-export-catalog"), async () => {
+      const data = await api("/api/admin/generator/catalog-export");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "tv-app-catalog.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      note("Каталог выгружен в JSON");
+    });
+    document.getElementById("generator-import-plan").addEventListener("click", () => document.getElementById("generator-import-file").click());
+    document.getElementById("generator-import-file").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        if (file.size > 5 * 1024 * 1024) throw new Error("Размер JSON не должен превышать 5 МБ");
+        const raw = await file.text();
+        const version = generatorPreviewVersion;
+        const imported = await api("/api/admin/generator/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
+        if (version !== generatorPreviewVersion) throw new Error("Настройки изменились во время импорта. Повторите импорт.");
+        const settings = imported.settings;
+        generatorExactStart = setGeneratorTime("generator-start", settings.start);
+        generatorExactEnd = setGeneratorTime("generator-end", settings.end);
+        document.getElementById("generator-days").value = settings.days;
+        document.getElementById("generator-block").value = settings.block_size;
+        const titleRoot = document.getElementById("generator-titles");
+        const chosen = new Set(settings.title_ids.map(String));
+        titleRoot.querySelectorAll("input").forEach(input => { input.checked = chosen.has(input.value); });
+        for (const id of settings.title_ids) {
+          const input = Array.from(titleRoot.querySelectorAll("input")).find(element => Number(element.value) === id);
+          if (input) titleRoot.appendChild(input.closest("label"));
+        }
+        document.getElementById("generator-rules").replaceChildren();
+        settings.rules.forEach(appendGeneratorRule);
+        await renderGeneratorPreview(settings.episode_ids, imported.preview);
+        note("Схема импортирована. Проверьте план перед публикацией.");
+      } catch (error) { note(error.message, true); }
+      finally { event.target.value = ""; }
+    });
+    guarded(document.getElementById("generator-preview"), async () => {
+      const previousSequence = generatorSequence;
+      generatorPublishPayload = null;
+      document.getElementById("generator-result").textContent = "Рассчитываю план…";
+      await renderGeneratorPreview(previousSequence);
+    });
+    document.getElementById("generator-result").addEventListener("click", async event => {
+      const publish = event.target.closest("[data-generator-publish]");
+      if (publish && generatorPublishPayload) {
+        publish.disabled = true;
+        try {
+          const result = await api("/api/admin/generator/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(generatorPublishPayload) });
+          generatorPublishPayload = null;
+          document.getElementById("generator-result").textContent = "План опубликован.";
+          note("План опубликован: " + result.publication_id);
+          await load({ keepPlaylist: true });
+        } catch (error) { generatorPublishPayload = null; publish.disabled = true; note(error.message, true); }
+        return;
+      }
+      const button = event.target.closest("[data-generator-move]");
+      if (!button || !generatorSequence) return;
+      const index = Number(button.dataset.index);
+      const changed = [...generatorSequence];
+      if (button.dataset.generatorMove === "remove") changed.splice(index, 1);
+      else if (button.dataset.generatorMove === "add") {
+        const id = Number(document.getElementById("generator-add-episode").value);
+        if (!id) { note("Выберите серию", true); return; }
+        changed.push(id);
+      }
+      else {
+        const other = index + (button.dataset.generatorMove === "up" ? -1 : 1);
+        if (other < 0 || other >= changed.length) return;
+        [changed[index], changed[other]] = [changed[other], changed[index]];
+      }
+      button.disabled = true;
+      generatorPublishPayload = null;
+      try { await renderGeneratorPreview(changed); }
+      catch (error) { note(error.message, true); button.disabled = false; }
+    });
+
+    guarded(document.getElementById("refresh-tree"), async () => {
+      note("Читаю каталог…");
+      const body = await api("/api/admin/catalog/scan", { method: "POST" });
+      note(`Тайтлов: ${body.summary.titles}, сезонов: ${body.summary.seasons}, серий: ${body.summary.episodes}`);
+      await load({ keepPlaylist: true });
+    });
+
+    document.getElementById("import-names").addEventListener("click", () => {
+      if (!document.getElementById("import-title").value) { note("Сначала выберите сериал для импорта", true); return; }
+      document.getElementById("import-file").click();
+    });
+    document.getElementById("import-file").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const titleId = document.getElementById("import-title").value;
+        note("Импортирую названия…");
+        const result = await api(`/api/admin/titles/${encodeURIComponent(titleId)}/episode-names?filename=${encodeURIComponent(file.name)}`, {
+          method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file
+        });
+        await load({ keepPlaylist: true });
+        note(`Импортировано: ${result.title}, серий: ${result.episodes}`);
+      } catch (error) { note(error.message, true); }
+      finally { event.target.value = ""; }
+    });
+
+    guarded(document.getElementById("edit-live"), async () => {
+      const plan = await api("/api/admin/future-plan");
+      if (!plan.revision) throw new Error("Нет опубликованного плана эфира");
+      futureRevision = plan.revision;
+      document.getElementById("cancel-edit-live").hidden = false;
+      playlist = plan.episode_ids.map((id) => episodeIndex.get(id) || { id, title: "серия " + id, season: "", number: id, label: "", present: false });
+      renderPlaylist();
+      document.getElementById("publish-playlist").textContent = "Сохранить изменения эфира";
+      note(plan.current ? `Сейчас в эфире: ${plan.current.title || "оформление"}${plan.current.episode ? ", серия " + plan.current.episode : ""}. Редактируется только будущее.` : "Редактируется будущий план эфира.");
+    });
+
+    guarded(document.getElementById("cancel-edit-live"), async () => {
+      futureRevision = null;
+      document.getElementById("cancel-edit-live").hidden = true;
+      document.getElementById("publish-playlist").textContent = "Выпустить в эфир";
+      await load();
+      note("Правка эфира отменена");
+    });
+
+    guarded(document.getElementById("publish-playlist"), async () => {
+      if (futureRevision) {
+        await api("/api/admin/future-plan", {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ revision: futureRevision, episode_ids: playlist.map((item) => item.id) })
+        });
+        futureRevision = null;
+        document.getElementById("cancel-edit-live").hidden = true;
+        document.getElementById("publish-playlist").textContent = "Выпустить в эфир";
+        note("Будущий эфир обновлён. Текущий ролик продолжается.");
+        await load({ keepPlaylist: true });
+        return;
+      }
+      const saved = await api("/api/admin/queue", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ episode_ids: playlist.map((item) => item.id) })
+      });
+      const published = await api("/api/admin/publish/queue", { method: "POST" });
+      const warnings = saved.warnings || [];
+      note(
+        "Плейлист опубликован, план " + published.publication_id + ". Запуск эфира…" + (warnings.length ? " " + warnings.join(". ") : ""),
+        warnings.length ? "warn" : ""
+      );
+      await load({ keepPlaylist: true });
+    });
+
+    guarded(document.getElementById("publish-auto"), async () => {
+      const published = await api("/api/admin/publish/auto", { method: "POST" });
+      note("Автомат опубликован, план " + published.publication_id + ". Запуск эфира…");
+      await load({ keepPlaylist: true });
+    });
+
+    guarded(document.getElementById("add-rerun"), async () => {
+      const day = document.getElementById("rerun-date").value;
+      if (!day || rerunDates.includes(day)) return;
+      rerunDates.push(day);
+      rerunDates.sort();
+      await api("/api/admin/rerun-days", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dates: rerunDates }) });
+      renderReruns();
+    });
+
+    document.getElementById("rerun-days").addEventListener("click", async (event) => {
+      const day = event.target.dataset.rerun;
+      if (!day) return;
+      rerunDates = rerunDates.filter((item) => item !== day);
+      try {
+        await api("/api/admin/rerun-days", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dates: rerunDates }) });
+        renderReruns();
+      } catch (error) {
+        note(error.message, true);
+      }
+    });
+
+    guarded(document.getElementById("save-transitions"), async () => {
+      await api("/api/admin/transitions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(transitions)
+      });
+      note("Переходы сохранены");
+    });
+
+    guarded(document.getElementById("ask-ai"), async () => {
+      note("Жду черновик…");
+      const draft = await api("/api/admin/ai/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ horizon: document.getElementById("horizon").value })
+      });
+      document.getElementById("draft").textContent = draft.violation
+        ? "Черновик не выпускается: " + draft.violation
+        : (draft.comment || "Черновик без замечаний");
+      note(draft.violation ? "Черновик отклонён правилами канала" : "Черновик готов", Boolean(draft.violation));
+    });
+
+    guarded(document.getElementById("publish-ai"), async () => {
+      const published = await api("/api/admin/ai/publish", { method: "POST" });
+      note("Черновик в эфире, план " + published.publication_id);
+      await load({ keepPlaylist: true });
+    });
+
+    function formatBytes(value) {
+      if (value == null || !Number.isFinite(Number(value))) return "—";
+      const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+      let size = Number(value);
+      let unit = 0;
+      while (size >= 1024 && unit < units.length - 1) {
+        size /= 1024;
+        unit += 1;
+      }
+      return (unit === 0 ? size.toFixed(0) : size.toFixed(1)) + " " + units[unit];
+    }
+
+    function formatBits(bytesPerSec) {
+      if (bytesPerSec == null || !Number.isFinite(Number(bytesPerSec))) return "—";
+      const bits = Number(bytesPerSec) * 8;
+      if (bits >= 1e9) return (bits / 1e9).toFixed(2) + " Гбит/с";
+      if (bits >= 1e6) return (bits / 1e6).toFixed(1) + " Мбит/с";
+      if (bits >= 1e3) return (bits / 1e3).toFixed(0) + " Кбит/с";
+      return bits.toFixed(0) + " бит/с";
+    }
+
+    function paintLoad(data) {
+      if (!data.available) {
+        document.getElementById("load-cpu").textContent = "нет данных";
+        return;
+      }
+      const cpu = data.cpu_percent;
+      document.getElementById("load-cpu").textContent = cpu == null ? "…" : cpu.toFixed(1) + "%";
+      const used = data.memory_used_bytes;
+      const total = data.memory_total_bytes;
+      const percent = total ? Math.round(used / total * 100) : 0;
+      document.getElementById("load-ram").textContent = percent + "%";
+      document.getElementById("load-ram-detail").textContent = formatBytes(used) + " из " + formatBytes(total);
+      const rx = data.net_rx_bps;
+      const tx = data.net_tx_bps;
+      document.getElementById("load-net").textContent = rx == null ? "…" : formatBits((rx || 0) + (tx || 0));
+      document.getElementById("load-speed").textContent = formatBits(rx) + " / " + formatBits(tx);
+      document.getElementById("load-traffic").textContent = formatBytes(data.net_rx_bytes) + " / " + formatBytes(data.net_tx_bytes);
+      document.getElementById("load-live").textContent = data.live_bps == null ? "…" : formatBits(data.live_bps);
+      document.getElementById("load-live-detail").textContent = "отдано " + formatBytes(data.live_bytes);
+    }
+
+    async function pollLoad() {
+      try {
+        paintLoad(await api("/api/admin/host"));
+      } catch (error) {
+        document.getElementById("load-cpu").textContent = "нет связи";
+      }
+    }
+
+    pollLoad();
+    setInterval(pollLoad, 2000);
+    load().catch((error) => note(error.message, true));
+  </script>
+</body>
+</html>

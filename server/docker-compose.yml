@@ -1,0 +1,64 @@
+name: tv-app
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: tv-app-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-tv-app}
+      MYSQL_USER: ${MYSQL_USER:-tv-app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+    command:
+      - mysqld
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - tv-app-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: tv-app-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no", "--save", "60", "1", "--dir", "/data"]
+    volumes:
+      - ${STATE_DIR:-/opt/tv-app}/dumps/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: .
+    container_name: tv-app-server
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8073:8073"
+    env_file:
+      - .env
+    environment:
+      MYSQL_HOST: mysql
+      REDIS_HOST: redis
+      CATALOG_DIR: /catalog
+      STATE_DIR: /opt/tv-app
+      BRANDING_DIR: /opt/tv-app/branding
+    volumes:
+      - ${STATE_DIR:-/opt/tv-app}:/opt/tv-app
+      - ${CATALOG_PATH:-/mnt/storage}:/catalog:ro
+    stop_grace_period: 45s
+
+volumes:
+  tv-app-mysql:

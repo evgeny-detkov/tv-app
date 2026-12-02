@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="button_height">64dp</dimen>
+    <dimen name="button_padding">20dp</dimen>
+    <dimen name="button_padding_vertical">12dp</dimen>
+    <dimen name="button_icon_padding">10dp</dimen>
+    <dimen name="icon_size">28dp</dimen>
+    <dimen name="text_size_button">18sp</dimen>
+    <dimen name="corner_radius">12dp</dimen>
+    <dimen name="margin_horizontal">24dp</dimen>
+    <dimen name="margin_vertical">12dp</dimen>
+    <dimen name="button_width_land">320dp</dimen>
+    <dimen name="logo_size">160dp</dimen>
+    <dimen name="fullscreen_button_size">48dp</dimen>
+    <dimen name="fullscreen_button_margin">16dp</dimen>
+    <dimen name="start_buttons_margin_h">100dp</dimen>
+    <dimen name="dialog_padding_h">64dp</dimen>
+</resources>

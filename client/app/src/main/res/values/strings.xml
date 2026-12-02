@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">TV App</string>
+    <string name="watch_channel">Смотреть канал</string>
+    <string name="disable_ads">Отключение рекламы</string>
+    <string name="ads_disable_in_progress">Функционал в разработке</string>
+    <string name="build_label">Build: %1$s</string>
+    <string name="fullscreen_toggle">Полноэкранный режим</string>
+    <string name="program">ТВ-гид</string>
+    <string name="program_guide">Программа передач</string>
+    <string name="close">Закрыть</string>
+    <string name="player_loading_stream">Загрузка прямого эфира…</string>
+    <string name="channel_unavailable">Канал временно недоступен</string>
+    <string name="guide_loading">Загрузка программы…</string>
+    <string name="guide_empty">Программа передач пока пуста</string>
+    <string name="guide_failed">Программу передач не удалось загрузить</string>
+</resources>
